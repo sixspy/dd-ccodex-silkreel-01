@@ -1,0 +1,22 @@
+{
+  "name": "春-03灯灭却开办CK-春-01",
+  "note": "事故夹具：茧批 茧-春-03 锁定灯灭（锁定灯=灭、无灯凭证），正式煮茧场次区却已有 CK-春-01。",
+  "batch_code": "茧-春-03",
+  "batch_state": {
+    "locked": 1,
+    "lock_lamp": 0,
+    "lock_token": "",
+    "locked_at": "",
+    "sorter": ""
+  },
+  "formal_session": {
+    "session_code": "CK-春-01",
+    "bath_lane": "东槽",
+    "status": "煮茧中",
+    "closed": 0,
+    "target_cycles": 3,
+    "operator": "reeler",
+    "note": "事故：锁定灯灭仍开办",
+    "created_at": "2026-04-01T04:00:00+00:00"
+  }
+}

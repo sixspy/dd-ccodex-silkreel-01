@@ -228,8 +228,13 @@
                 { key: "sort_grade", label: "分级" },
                 { key: "net_kg", label: "净重kg" },
                 {
+                  key: "lock_lamp",
+                  label: "锁定灯",
+                  render: (r) => (r.lock_lamp ? "亮" : "灭"),
+                },
+                {
                   key: "locked",
-                  label: "锁定",
+                  label: "库内锁定",
                   render: (r) => (r.locked ? "已锁" : "未锁"),
                 },
               ],
@@ -285,6 +290,8 @@
     loadMetaStepbar();
     const err = document.getElementById("page-err");
     const list = document.getElementById("cook-list");
+    const cand = document.getElementById("candidate-list");
+    const readout = document.getElementById("cook-readout");
     const form = document.getElementById("cook-form");
     async function reload() {
       try {
@@ -294,7 +301,12 @@
           list.appendChild(
             renderTable(
               [
-                { key: "session_code", label: "场次" },
+                { key: "session_code", label: "场次号" },
+                {
+                  key: "lock_lamp",
+                  label: "锁定灯",
+                  render: (r) => (r.lock_lamp ? "亮" : "灭"),
+                },
                 { key: "batch_code", label: "茧批" },
                 { key: "bath_lane", label: "槽列" },
                 {
@@ -304,6 +316,30 @@
                 },
               ],
               rows
+            )
+          );
+        }
+        const board = await api("/api/cook-candidates");
+        if (readout) readout.textContent = board.readout;
+        if (cand) {
+          cand.innerHTML = "";
+          cand.appendChild(
+            renderTable(
+              [
+                { key: "batch_code", label: "批号" },
+                {
+                  key: "lock_lamp",
+                  label: "锁定灯",
+                  render: (r) => (r.lock_lamp ? "亮" : "灭"),
+                },
+                {
+                  key: "session_code",
+                  label: "场次号",
+                  render: (r) => r.session_code || "—",
+                },
+                { key: "open_label", label: "开办状态" },
+              ],
+              board.rows || []
             )
           );
         }

@@ -8,9 +8,36 @@ class PolicyError(Exception):
     pass
 
 
+def lock_lamp_on(batch: dict) -> bool:
+    """锁定灯：库内锁定标记与灯凭证（lock_token）须同时成立才为亮。
+
+    只要求 locked=1 会把「灯灭却已落正式场次」的假绿放进来；
+    总览步进、场次号、前端绿标均不得代签此灯。
+    """
+    token = batch.get("lock_token")
+    return bool(batch.get("locked")) and bool(str(token or "").strip())
+
+
 def assert_batch_locked(batch: dict) -> None:
-    if not batch.get("locked"):
-        raise PolicyError("茧批分拣未锁定，禁止开煮茧场次")
+    if not lock_lamp_on(batch):
+        raise PolicyError("锁定灯灭（未锁定或无灯凭证），禁止开煮茧场次")
+
+
+def _season_mark(code: str) -> str | None:
+    for mark in ("春", "夏", "秋", "冬"):
+        if mark in (code or ""):
+            return mark
+    return None
+
+
+def assert_session_season(batch_code: str, session_code: str) -> None:
+    """场次号与茧批须同季：春汛只核春字头，禁止邻季批号混开。"""
+    batch_mark = _season_mark(batch_code)
+    session_mark = _season_mark(session_code)
+    if batch_mark and session_mark and batch_mark != session_mark:
+        raise PolicyError(
+            f"场次号季节字头与茧批不符（{batch_code} / {session_code}），禁止邻季混开"
+        )
 
 
 def assert_cook_closed(session: dict) -> None:

@@ -1,6 +1,7 @@
 """silkreel · 缫丝煮茧纤度封存与丝绞发运台。"""
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
@@ -31,17 +32,28 @@ FRONTEND = ROOT / "frontend"
 
 app = FastAPI(title="silkreel", version="1.0.0")
 _CONN = None
+_STATE = threading.local()
+
+
+def reset_db() -> None:
+    global _CONN
+    _CONN = None
+    _STATE.__dict__.clear()
 
 
 def db():
+    # 每线程一连接：并发开煮茧时不得共享同一 sqlite 连接。
     global _CONN
-    if _CONN is None:
-        _CONN = store.bootstrap()
-        identity.ensure_demo_staff(_CONN)
-        denier_stub.ensure(_CONN)
-        bath_stub.ensure(_CONN)
-        _CONN.commit()
-    return _CONN
+    conn = getattr(_STATE, "conn", None)
+    if conn is None:
+        conn = store.bootstrap()
+        identity.ensure_demo_staff(conn)
+        denier_stub.ensure(conn)
+        bath_stub.ensure(conn)
+        conn.commit()
+        _STATE.conn = conn
+    _CONN = conn
+    return conn
 
 
 @app.on_event("startup")
@@ -235,6 +247,12 @@ class CookSessionBody(BaseModel):
 def api_cook_sessions(authorization: str | None = Header(default=None)):
     actor_from(authorization)
     return cook_flow.list_sessions(db())
+
+
+@app.get("/api/cook-candidates")
+def api_cook_candidates(authorization: str | None = Header(default=None)):
+    actor_from(authorization)
+    return cook_flow.cook_candidates(db())
 
 
 @app.get("/api/cook-sessions/{session_id}")

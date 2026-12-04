@@ -23,14 +23,13 @@ def pipeline_health(conn) -> list[dict]:
     checks = cohesion_flow.list_checks(conn)
     lots = skein_flow.list_lots(conn)
     locked_batches = sum(1 for b in batches if b["locked"])
-    open_cook = sum(1 for s in sessions if not s["closed"])
     sealed_curves = sum(1 for c in curves if c["sealed"])
     formal_ok = sum(1 for ch in checks if ch["is_formal"] and ch["qualified"])
     in_stock = sum(1 for lot in lots if lot["status"] == "在库")
     steps = process_steps()
     counters = [
         locked_batches,
-        len(sessions) - open_cook,
+        len(sessions),
         sealed_curves,
         len(bobbin_flow.list_spools(conn)),
         formal_ok,

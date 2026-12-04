@@ -21,10 +21,17 @@ def resolve_db() -> Path:
 def open_db(path: Path | None = None) -> sqlite3.Connection:
     p = path or resolve_db()
     p.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(p), check_same_thread=False)
+    conn = sqlite3.connect(str(p), check_same_thread=False, timeout=5.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def begin_immediate(conn: sqlite3.Connection) -> None:
+    """甲路径：整笔事务起手即取写锁，锁定灯核验与正式场次插入捆在一起。"""
+    if conn.in_transaction:
+        return
+    conn.execute("BEGIN IMMEDIATE")
 
 
 DDL = """
@@ -87,6 +94,16 @@ CREATE TABLE IF NOT EXISTS cook_cycles (
   recorded_at TEXT NOT NULL,
   UNIQUE(session_id, cycle_no)
 );
+
+CREATE TABLE IF NOT EXISTS cook_open_seats (
+  batch_id INTEGER PRIMARY KEY REFERENCES cocoon_batches(id),
+  session_id INTEGER NOT NULL,
+  actor TEXT NOT NULL,
+  opened_at TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_cook_session_open_batch
+  ON cook_sessions(batch_id) WHERE closed=0;
 
 CREATE TABLE IF NOT EXISTS denier_curves (
   id INTEGER PRIMARY KEY,

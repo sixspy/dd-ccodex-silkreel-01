@@ -24,10 +24,10 @@
     <div id="page-err"></div>
     <div class="card">
       <h2>开煮茧场次</h2>
-      <p class="muted">须茧批已锁定且槽温空桩已联机。</p>
+      <p class="muted">须锁定灯亮（已锁且灯凭证齐全）且槽温空桩已联机；锁定灯与场次号分栏对读，总览步进不得代签。</p>
       <form id="cook-form" class="inline">
         <label>场次号</label><input name="session_code" required />
-        <label>茧批 ID（已锁）</label><input name="batch_id" type="number" value="2" />
+        <label>茧批 ID（灯亮）</label><input name="batch_id" type="number" value="2" />
         <label>槽列</label>
         <select name="bath_lane">
           <option>甲列</option><option>乙列</option><option>丙列</option><option>丁列</option>
@@ -36,6 +36,11 @@
         <label>备注</label><input name="note" />
         <button class="btn" type="submit">开场</button>
       </form>
+    </div>
+    <div class="card">
+      <h2>锁定灯与场次号对读</h2>
+      <p id="cook-readout" class="muted"></p>
+      <div id="candidate-list"></div>
     </div>
     <div class="card"><h2>场次列表</h2><div id="cook-list"></div></div>
   </div>

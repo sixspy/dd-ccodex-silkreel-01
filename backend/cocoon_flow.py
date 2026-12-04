@@ -4,19 +4,27 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import secrets
 
-from backend import store
+from backend import policy, store
 from backend.policy import PolicyError
 from backend.silk_rules import batch_sort_hints
 
 
+def _with_lamp(row: dict | None) -> dict | None:
+    if row is not None:
+        row["lock_lamp"] = 1 if policy.lock_lamp_on(row) else 0
+    return row
+
+
 def list_batches(conn) -> list[dict]:
-    return store.fetchall(
-        conn, "SELECT * FROM cocoon_batches ORDER BY id DESC"
-    )
+    return [
+        _with_lamp(r) for r in store.fetchall(conn, "SELECT * FROM cocoon_batches ORDER BY id DESC")
+    ]
 
 
 def get_batch(conn, batch_id: int) -> dict | None:
-    return store.fetchone(conn, "SELECT * FROM cocoon_batches WHERE id=?", (batch_id,))
+    return _with_lamp(
+        store.fetchone(conn, "SELECT * FROM cocoon_batches WHERE id=?", (batch_id,))
+    )
 
 
 def create_batch(
@@ -109,14 +117,19 @@ def lock_batch(conn, batch_id: int, actor: str) -> dict:
         raise PolicyError("尚无分拣行，禁止锁定")
     now = datetime.now(timezone.utc).isoformat()
     token = secrets.token_hex(8)
-    conn.execute(
-        """UPDATE cocoon_batches
-           SET locked=1, lock_token=?, locked_at=?, sorter=?
-           WHERE id=?""",
-        (token, now, actor, batch_id),
-    )
-    store.write_journal(conn, actor, "cocoon.lock", f"batch:{batch_id}", {"token": token})
-    conn.commit()
+    store.begin_immediate(conn)
+    try:
+        conn.execute(
+            """UPDATE cocoon_batches
+               SET locked=1, lock_token=?, locked_at=?, sorter=?
+               WHERE id=?""",
+            (token, now, actor, batch_id),
+        )
+        store.write_journal(conn, actor, "cocoon.lock", f"batch:{batch_id}", {"token": token})
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     return get_batch(conn, batch_id)
 
 
